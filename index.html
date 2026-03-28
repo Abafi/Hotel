@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="vi" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản Lý Khách Sạn Chuyên Nghiệp</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; height: 100%; background: #0f172a; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    
+    /* Sidebar */
+    .sidebar { background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%); width: 280px; border-right: 1px solid #334155; padding: 20px 0; position: fixed; height: 100%; overflow-y: auto; z-index: 100; }
+    .logo { padding: 0 20px 30px; display: flex; align-items: center; gap: 10px; color: #0ea5e9; font-weight: 700; font-size: 18px; }
+    .sidebar-menu { list-style: none; margin: 0; padding: 0; }
+    .sidebar-menu li { margin: 0; }
+    .sidebar-menu button { width: 100%; background: none; border: none; color: #cbd5e1; cursor: pointer; padding: 12px 20px; text-align: left; font-size: 14px; font-weight: 500; transition: all 0.2s; display: flex; align-items: center; gap: 10px; }
+    .sidebar-menu button:hover { background: rgba(14, 165, 233, 0.1); color: #0ea5e9; }
+    .sidebar-menu button.active { background: rgba(14, 165, 233, 0.15); color: #0ea5e9; border-left: 3px solid #0ea5e9; padding-left: 17px; }
+    .sidebar-menu i { width: 20px; height: 20px; }
+    
+    /* Main */
+    .main-wrapper { margin-left: 280px; height: 100%; display: flex; flex-direction: column; }
+    .header { background: #1e293b; border-bottom: 1px solid #334155; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; }
+    .header-title { font-size: 20px; font-weight: 700; color: #f1f5f9; display: flex; align-items: center; gap: 10px; }
+    .user-badge { background: #0ea5e9; color: white; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+    .content { flex: 1; overflow-y: auto; padding: 24px; }
+    .section { display: none; }
+    .section.active { display: block; }
+    
+    /* Cards & UI */
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 20px; color: #e2e8f0; }
+    .card-title { font-size: 18px; font-weight: 700; margin: 0 0 16px 0; color: #f1f5f9; }
+    .btn { border: none; border-radius: 6px; padding: 8px 16px; font-weight: 600; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+    .btn-primary { background: #0ea5e9; color: white; }
+    .btn-primary:hover { background: #0284c7; }
+    .btn-secondary { background: #334155; color: #f1f5f9; }
+    .btn-secondary:hover { background: #475569; }
+    .btn-danger { background: #ef4444; color: white; }
+    .btn-danger:hover { background: #dc2626; }
+    .btn-success { background: #10b981; color: white; }
+    .btn-success:hover { background: #059669; }
+    .btn-ghost { background: transparent; color: #0ea5e9; border: 1px solid #0ea5e9; padding: 6px 14px; }
+    .btn-ghost:hover { background: rgba(14, 165, 233, 0.1); }
+    
+    /* Form */
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-weight: 600; color: #f1f5f9; margin-bottom: 6px; font-size: 14px; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px 12px; color: #e2e8f0; font-size: 14px; font-family: inherit; }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: #0ea5e9; box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1); }
+    
+    /* Tables */
+    .table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+    .table th { background: #0f172a; color: #cbd5e1; font-weight: 600; text-align: left; padding: 12px; border-bottom: 2px solid #334155; font-size: 13px; }
+    .table td { padding: 12px; border-bottom: 1px solid #334155; color: #e2e8f0; }
+    .table tr:hover { background: rgba(14, 165, 233, 0.05); }
+    
+    /* Status Badge */
+    .status-badge { display: inline-block; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+    .status-available { background: #10b981; color: white; }
+    .status-occupied { background: #ef4444; color: white; }
+    .status-cleaning { background: #f59e0b; color: white; }
+    .status-maintenance { background: #8b5cf6; color: white; }
+    .status-confirmed { background: #10b981; color: white; }
+    .status-pending { background: #f59e0b; color: white; }
+    .status-cancelled { background: #ef4444; color: white; }
+    
+    /* Grid */
+    .grid { display: grid; gap: 16px; }
+    .grid-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+    
+    /* Room Grid */
+    .room-item { background: #0f172a; border: 2px solid #334155; border-radius: 8px; padding: 12px; text-align: center; cursor: pointer; transition: all 0.2s; }
+    .room-item:hover { border-color: #0ea5e9; }
+    .room-item.available { border-color: #10b981; }
+    .room-item.occupied { border-color: #ef4444; }
+    .room-item.cleaning { border-color: #f59e0b; }
+    .room-item.maintenance { border-color: #8b5cf6; }
+    .room-number { font-weight: 700; color: #f1f5f9; margin-bottom: 4px; }
+    .room-type { font-size: 12px; color: #cbd5e1; }
+    
+    /* Modal */
+    .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 1000; align-items: center; justify-content: center; }
+    .modal.active { display: flex; }
+    .modal-content { background: #1e293b; border-radius: 8px; padding: 24px; max-width: 600px; width: 90%; max-height: 80vh; overflow-y: auto; border: 1px solid #334155; }
+    .modal-close { position: absolute; top: 16px; right: 16px; background: none; border: none; color: #cbd5e1; cursor: pointer; font-size: 24px; }
+    
+    /* Stats */
+    .stat-box { background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%); border-radius: 8px; padding: 16px; color: white; }
+    .stat-value { font-size: 24px; font-weight: 700; margin: 0; }
+    .stat-label { font-size: 12px; margin: 4px 0 0 0; opacity: 0.9; }
+    
+    /* Toast */
+    .toast { position: fixed; bottom: 20px; right: 20px; background: #10b981; color: white; padding: 14px 20px; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); z-index: 2000; animation: slideIn 0.3s ease; }
+    @keyframes slideIn { from { transform: translateX(400px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+ </head>
+ <body class="h-full">
+  <div style="display: flex; height: 100%;"><!-- SIDEBAR -->
+   <aside class="sidebar">
+    <div class="logo"><i data-lucide="building-2"></i> <span id="logo-text">Khách Sạn</span>
+    </div>
+    <ul class="sidebar-menu">
+     <li><button class="active" onclick="switchView('dashboard')"><i data-lucide="layout-dashboard"></i> Dashboard</button></li>
+     <li><button onclick="switchView('rooms')"><i data-lucide="door-open"></i> Quản Lý Phòng</button></li>
+     <li><button onclick="switchView('bookings')"><i data-lucide="calendar"></i> Đặt Phòng</button></li>
+     <li><button onclick="switchView('services')"><i data-lucide="shopping-cart"></i> Dịch Vụ</button></li>
+     <li><button onclick="switchView('invoices')"><i data-lucide="receipt"></i> Hóa Đơn</button></li>
+     <li><button onclick="switchView('reports')"><i data-lucide="bar-chart-2"></i> Báo Cáo</button></li>
+     <li><button onclick="switchView('users')"><i data-lucide="users"></i> Người Dùng</button></li>
+    </ul>
+   </aside>
+   <div class="main-wrapper"><!-- HEADER -->
+    <header class="header">
+     <div class="header-title"><i data-lucide="building-2"></i> <span id="page-title">Dashboard</span>
+     </div>
+     <div style="display: flex; gap: 16px; align-items: center;"><span class="user-badge" id="current-user"><i data-lucide="user"></i> <span>Lễ Tân</span></span> <select onchange="switchRole(this.value)" style="background: #0f172a; color: #0ea5e9; border: 1px solid #334155; padding: 6px 10px; border-radius: 4px; cursor: pointer;"> <option value="reception">Lễ Tân</option> <option value="housekeeping">Nhân Viên Dọn Phòng</option> <option value="accountant">Kế Toán</option> <option value="admin">Admin</option> </select>
+     </div>
+    </header><!-- CONTENT -->
+    <main class="content"><!-- DASHBOARD -->
+     <section id="dashboard" class="section active">
+      <h2 class="card-title">Dashboard</h2>
+      <div class="grid grid-4" style="margin-bottom: 24px;">
+       <div class="stat-box">
+        <p class="stat-value" id="stat-occupied">0</p>
+        <p class="stat-label">Phòng Có Khách</p>
+       </div>
+       <div class="stat-box">
+        <p class="stat-value" id="stat-available">0</p>
+        <p class="stat-label">Phòng Trống</p>
+       </div>
+       <div class="stat-box">
+        <p class="stat-value" id="stat-revenue">0đ</p>
+        <p class="stat-label">Doanh Thu Hôm Nay</p>
+       </div>
+       <div class="stat-box">
+        <p class="stat-value" id="stat-occupancy">0%</p>
+        <p class="stat-label">Tỉ Lệ Lấp Đầy</p>
+       </div>
+      </div>
+      <div class="grid grid-2">
+       <div class="card">
+        <h3 class="card-title">Tình Trạng Phòng</h3>
+        <table class="table" style="font-size: 12px;">
+         <thead>
+          <tr>
+           <th>Trạng Thái</th>
+           <th>Số Lượng</th>
+          </tr>
+         </thead>
+         <tbody>
+          <tr>
+           <td>Phòng Trống</td>
+           <td><span class="status-badge status-available" id="status-available">0</span></td>
+          </tr>
+          <tr>
+           <td>Có Khách</td>
+           <td><span class="status-badge status-occupied" id="status-occupied">0</span></td>
+          </tr>
+          <tr>
+           <td>Đang Dọn</td>
+           <td><span class="status-badge status-cleaning" id="status-cleaning">0</span></td>
+          </tr>
+          <tr>
+           <td>Bảo Trì</td>
+           <td><span class="status-badge status-maintenance" id="status-maintenance">0</span></td>
+          </tr>
+         </tbody>
+        </table>
+       </div>
+       <div class="card">
+        <h3 class="card-title">Tóm Tắt Doanh Thu</h3>
+        <table class="table" style="font-size: 12px;">
+         <thead>
+          <tr>
+           <th>Thời Gian</th>
+           <th>Doanh Thu</th>
+          </tr>
+         </thead>
+         <tbody>
+          <tr>
+           <td>Hôm Nay</td>
+           <td id="revenue-today">0đ</td>
+          </tr>
+          <tr>
+           <td>Tuần Này</td>
+           <td id="revenue-week">0đ</td>
+          </tr>
+          <tr>
+           <td>Tháng Này</td>
+           <td id="revenue-month">0đ</td>
+          </tr>
+         </tbody>
+        </table>
+       </div>
+      </div>
+     </section><!-- ROOM MANAGEMENT -->
+     <section id="rooms" class="section">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+       <h2 class="card-title">Quản Lý Phòng</h2><button class="btn btn-primary" onclick="openAddRoomModal()"><i data-lucide="plus"></i> Thêm Phòng</button>
+      </div>
+      <div class="grid grid-3" id="rooms-grid"></div>
+     </section><!-- BOOKINGS -->
+     <section id="bookings" class="section">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+       <h2 class="card-title">Quản Lý Đặt Phòng</h2><button class="btn btn-primary" onclick="openAddBookingModal()"><i data-lucide="plus"></i> Thêm Đặt Phòng</button>
+      </div>
+      <div class="card">
+       <table class="table">
+        <thead>
+         <tr>
+          <th>Mã Booking</th>
+          <th>Khách Hàng</th>
+          <th>Phòng</th>
+          <th>Check-in</th>
+          <th>Check-out</th>
+          <th>Tổng Tiền</th>
+          <th>Trạng Thái</th>
+          <th>Hành Động</th>
+         </tr>
+        </thead>
+        <tbody id="bookings-list"></tbody>
+       </table>
+      </div>
+     </section><!-- SERVICES -->
+     <section id="services" class="section">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+       <h2 class="card-title">Quản Lý Dịch Vụ &amp; Tiện Ích</h2><button class="btn btn-primary" onclick="openAddServiceModal()"><i data-lucide="plus"></i> Thêm Dịch Vụ</button>
+      </div>
+      <div class="grid grid-2">
+       <div class="card">
+        <h3 class="card-title">Dịch Vụ Tại Phòng</h3>
+        <div id="room-services-list"></div>
+       </div>
+       <div class="card">
+        <h3 class="card-title">Dịch Vụ Gia Tăng</h3>
+        <div id="extra-services-list"></div>
+       </div>
+      </div>
+     </section><!-- INVOICES -->
+     <section id="invoices" class="section">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+       <h2 class="card-title">Quản Lý Hóa Đơn &amp; Thanh Toán</h2>
+      </div>
+      <div class="card">
+       <table class="table">
+        <thead>
+         <tr>
+          <th>Hóa Đơn</th>
+          <th>Khách Hàng</th>
+          <th>Phòng</th>
+          <th>Tổng Tiền</th>
+          <th>Thanh Toán</th>
+          <th>Trạng Thái</th>
+          <th>Hành Động</th>
+         </tr>
+        </thead>
+        <tbody id="invoices-list"></tbody>
+       </table>
+      </div>
+     </section><!-- REPORTS -->
+     <section id="reports" class="section">
+      <h2 class="card-title">Báo Cáo &amp; Thống Kê</h2>
+      <div class="grid grid-2" style="margin-bottom: 24px;">
+       <div class="card">
+        <h3 class="card-title">Báo Cáo Doanh Thu</h3>
+        <div style="margin-bottom: 12px;"><label style="color: #cbd5e1; font-size: 12px; margin-bottom: 6px; display: block;">Chọn Khoảng Thời Gian</label> <select id="report-type" onchange="generateReport()" style="width: 100%; background: #0f172a; border: 1px solid #334155; color: #e2e8f0; padding: 8px; border-radius: 4px;"> <option value="daily">Theo Ngày</option> <option value="monthly">Theo Tháng</option> <option value="quarterly">Theo Quý</option> </select>
+        </div>
+        <table class="table" style="font-size: 12px;">
+         <thead>
+          <tr>
+           <th>Thời Gian</th>
+           <th>Doanh Thu</th>
+          </tr>
+         </thead>
+         <tbody id="revenue-report"></tbody>
+        </table>
+       </div>
+       <div class="card">
+        <h3 class="card-title">Tỉ Lệ Lấp Đầy Phòng</h3>
+        <table class="table" style="font-size: 12px;">
+         <thead>
+          <tr>
+           <th>Loại Phòng</th>
+           <th>Tỉ Lệ</th>
+          </tr>
+         </thead>
+         <tbody id="occupancy-report"></tbody>
+        </table>
+       </div>
+      </div>
+      <div class="card">
+       <h3 class="card-title">Lịch Sử Thao Tác</h3>
+       <table class="table" style="font-size: 12px;">
+        <thead>
+         <tr>
+          <th>Thời Gian</th>
+          <th>Nhân Viên</th>
+          <th>Hành Động</th>
+          <th>Chi Tiết</th>
+         </tr>
+        </thead>
+        <tbody id="action-log"></tbody>
+       </table>
+      </div>
+     </section><!-- USERS -->
+     <section id="users" class="section">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+       <h2 class="card-title">Quản Lý Người Dùng</h2><button class="btn btn-primary" onclick="openAddUserModal()"><i data-lucide="plus"></i> Thêm Người Dùng</button>
+      </div>
+      <div class="card">
+       <table class="table">
+        <thead>
+         <tr>
+          <th>Tên</th>
+          <th>Email</th>
+          <th>SĐT</th>
+          <th>Vai Trò</th>
+          <th>Quyền</th>
+          <th>Hành Động</th>
+         </tr>
+        </thead>
+        <tbody id="users-list"></tbody>
+       </table>
+      </div>
+     </section>
+    </main>
+   </div>
+  </div><!-- MODALS -->
+  <div class="modal" id="modal-room">
+   <div class="modal-content"><button class="modal-close" onclick="closeModal('room')">✕</button>
+    <h3 style="color: #f1f5f9; margin-bottom: 16px;">Thêm/Sửa Phòng</h3>
+    <form onsubmit="saveRoom(event)">
+     <div class="form-group"><label>Số Phòng</label> <input type="text" id="modal-room-number" required>
+     </div>
+     <div class="form-group"><label>Tầng</label> <input type="number" id="modal-room-floor" required>
+     </div>
+     <div class="form-group"><label>Loại Phòng</label> <select id="modal-room-type" required> <option>Standard</option> <option>Deluxe</option> <option>Suite</option> <option>VIP</option> </select>
+     </div>
+     <div class="form-group"><label>Giá (VNĐ/đêm)</label> <input type="number" id="modal-room-price" required>
+     </div>
+     <div class="form-group"><label>Trạng Thái</label> <select id="modal-room-status" required> <option value="available">Trống</option> <option value="occupied">Có Khách</option> <option value="cleaning">Đang Dọn</option> <option value="maintenance">Bảo Trì</option> </select>
+     </div>
+     <div style="display: flex; gap: 10px;"><button type="submit" class="btn btn-primary">Lưu</button> <button type="button" class="btn btn-secondary" onclick="closeModal('room')">Hủy</button>
+     </div>
+    </form>
+   </div>
+  </div><!-- NAVBAR -->
+  <nav class="navbar">
+   <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+    <div class="flex items-center gap-2"><i data-lucide="building-2" style="width:24px;height:24px;color:#003580;"></i> <span id="nav-hotel-name" style="font-size:18px;font-weight:700;color:#003580;">Quản Lý Khách Sạn</span>
+    </div>
+    <div class="flex items-center gap-8"><span class="nav-item active" onclick="showSection('hotels')">Khách Sạn</span> <span class="nav-item" onclick="showSection('bookings')">Đặt Phòng</span> <span class="nav-item" onclick="showSection('guests')">Khách Hàng</span>
+    </div><button class="btn-primary" onclick="showSection('add-hotel')" style="gap:6px;display:flex;align-items:center;"> <i data-lucide="plus" style="width:16px;height:16px;"></i> Thêm Khách Sạn </button>
+   </div>
+  </nav>
+  <div class="hero px-6 py-12" style="color:white;">
+   <div class="max-w-4xl mx-auto">
+    <h1 id="hero-title" style="font-size:36px;font-weight:700;margin-bottom:8px;">Khám Phá Những Khách Sạn Tuyệt Vời</h1>
+    <p id="hero-subtitle" style="font-size:16px;color:rgba(255,255,255,0.9);margin-bottom:24px;">Tìm kiếm và quản lý các cơ sở trên toàn thế giới</p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;"><input type="text" id="search-input" class="search-input" style="flex:1;min-width:200px;background:white;color:#111;" placeholder="Tìm kiếm khách sạn..."> <button class="btn-primary" style="background:white;color:#003580;display:flex;gap:6px;align-items:center;"> <i data-lucide="search" style="width:16px;height:16px;"></i> Tìm Kiếm</button>
+    </div>
+   </div>
+  </div><!-- MAIN CONTENT -->
+  <main class="max-w-7xl mx-auto px-6 py-8"><!-- HOTELS SECTION -->
+   <div id="section-hotels" class="section active">
+    <div style="margin-bottom:24px;">
+     <h2 style="font-size:24px;font-weight:700;color:#111;margin-bottom:16px;">Khách Sạn Nổi Bật</h2>
+     <div style="display:flex;gap:8px;flex-wrap:wrap;"><span class="filter-chip active" onclick="filterHotels('all')">Tất Cả</span> <span class="filter-chip" onclick="filterHotels('luxury')">Sang Trọng</span> <span class="filter-chip" onclick="filterHotels('standard')">Tiêu Chuẩn</span> <span class="filter-chip" onclick="filterHotels('deluxe')">Deluxe</span> <span class="filter-chip" onclick="filterHotels('budget')">Ngân Sách</span>
+     </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:20px;" id="hotels-grid"></div>
+   </div><!-- HOTEL DETAIL MODAL -->
+   <div class="modal" id="modal-detail">
+    <div class="modal-content">
+     <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:16px;">
+      <h2 id="modal-hotel-name" style="font-size:24px;font-weight:700;color:#111;margin:0;"></h2><button onclick="closeModal('detail')" style="background:none;border:none;cursor:pointer;font-size:24px;color:#6b7280;">✕</button>
+     </div>
+     <div id="modal-detail-content" style="color:#6b7280;line-height:1.6;"></div><button class="btn-primary" style="width:100%;margin-top:20px;" onclick="bookHotel()">Đặt Phòng Ngay</button>
+    </div>
+   </div><!-- BOOKINGS SECTION -->
+   <div id="section-bookings" class="section">
+    <h2 style="font-size:24px;font-weight:700;margin-bottom:24px;color:#111;">Những Đơn Đặt Phòng</h2>
+    <div style="display:grid;gap:12px;" id="bookings-list"></div>
+   </div><!-- GUESTS SECTION -->
+   <div id="section-guests" class="section">
+    <h2 style="font-size:24px;font-weight:700;margin-bottom:24px;color:#111;">Danh Sách Khách Hàng</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;" id="guests-grid"></div>
+   </div><!-- ADD HOTEL SECTION -->
+   <div id="section-add-hotel" class="section">
+    <h2 style="font-size:24px;font-weight:700;margin-bottom:24px;color:#111;">Thêm Khách Sạn Mới</h2>
+    <form id="hotel-form" style="background:white;padding:24px;border-radius:8px;max-width:600px;box-shadow:0 1px 3px rgba(0,0,0,0.1);">
+     <div style="margin-bottom:16px;"><label style="display:block;font-weight:600;color:#111;margin-bottom:6px;">Tên Khách Sạn</label> <input type="text" required style="width:100%;padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;" id="form-name">
+     </div>
+     <div style="margin-bottom:16px;"><label style="display:block;font-weight:600;color:#111;margin-bottom:6px;">Thành Phố</label> <input type="text" required style="width:100%;padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;" id="form-city">
+     </div>
+     <div style="margin-bottom:16px;"><label style="display:block;font-weight:600;color:#111;margin-bottom:6px;">Loại Phòng</label> <select required style="width:100%;padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;" id="form-type"> <option value="luxury">Sang Trọng</option> <option value="deluxe">Deluxe</option> <option value="standard">Tiêu Chuẩn</option> <option value="budget">Ngân Sách</option> </select>
+     </div>
+     <div style="margin-bottom:16px;"><label style="display:block;font-weight:600;color:#111;margin-bottom:6px;">Giá mỗi Đêm (đ)</label> <input type="number" required style="width:100%;padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;" id="form-price">
+     </div>
+     <div style="display:flex;gap:12px;"><button type="submit" class="btn-primary" style="flex:1;">Thêm Khách Sạn</button> <button type="button" class="btn-secondary" onclick="showSection('hotels')" style="flex:1;">Hủy</button>
+     </div>
+    </form>
+   </div>
+  </main>
+  <script>
+// INIT DATA SDK
+let allRooms = [];
+let allBookings = [];
+let allServices = [];
+let currentRole = 'reception';
+
+const dataHandler = {
+  onDataChanged(data) {
+    allRooms = data.filter(d => d.data_type === 'room') || [];
+    allBookings = data.filter(d => d.data_type === 'booking') || [];
+    allServices = data.filter(d => d.data_type === 'service') || [];
+    renderAll();
+  }
+};
+
+async function initDataSDK() {
+  const result = await window.dataSdk.init(dataHandler);
+  if (!result.isOk) console.error('SDK Init Error');
+}
+
+// ROLE & PERMISSIONS
+const rolePermissions = {
+  reception: ['dashboard', 'rooms', 'bookings', 'services', 'invoices'],
+  housekeeping: ['rooms'],
+  accountant: ['invoices', 'reports'],
+  admin: ['dashboard', 'rooms', 'bookings', 'services', 'invoices', 'reports', 'users']
+};
+
+function switchRole(role) {
+  currentRole = role;
+  const roleNames = { reception: 'Lễ Tân', housekeeping: 'Nhân Viên Dọn Phòng', accountant: 'Kế Toán', admin: 'Admin' };
+  document.getElementById('current-user').innerHTML = `<i data-lucide="user"></i> <span>${roleNames[role]}</span>`;
+  
+  // Update menu visibility
+  document.querySelectorAll('.sidebar-menu button').forEach((btn, i) => {
+    const views = ['dashboard', 'rooms', 'bookings', 'services', 'invoices', 'reports', 'users'];
+    const view = views[i];
+    btn.parentElement.style.display = rolePermissions[role].includes(view) ? 'block' : 'none';
+  });
+  
+  switchView('dashboard');
+  logAction(`Đăng nhập với vai trò: ${roleNames[role]}`, roleNames[role]);
+  lucide.createIcons();
+}
+
+// VIEW MANAGEMENT
+function switchView(viewName) {
+  if (!rolePermissions[currentRole].includes(viewName)) return alert('Không có quyền truy cập!');
+  
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById(viewName).classList.add('active');
+  
+  const titles = { dashboard: 'Dashboard', rooms: 'Quản Lý Phòng', bookings: 'Đặt Phòng', services: 'Dịch Vụ', invoices: 'Hóa Đơn', reports: 'Báo Cáo', users: 'Người Dùng' };
+  document.getElementById('page-title').textContent = titles[viewName] || 'Dashboard';
+  
+  document.querySelectorAll('.sidebar-menu button').forEach(btn => btn.classList.remove('active'));
+  event.target.classList.add('active');
+  
+  if (viewName === 'reports') generateReport();
+  if (viewName === 'rooms') renderRooms();
+}
+
+// RENDER FUNCTIONS
+function renderAll() {
+  updateDashboard();
+  renderRooms();
+  renderBookings();
+  renderServices();
+  renderInvoices();
+}
+
+function updateDashboard() {
+  const available = allRooms.filter(r => r.status === 'available').length;
+  const occupied = allRooms.filter(r => r.status === 'occupied').length;
+  const total = allRooms.length || 1;
+  const occupancy = Math.round((occupied / total) * 100);
+  const revenue = allBookings.reduce((sum, b) => sum + (parseFloat(b.total_price) || 0), 0);
+  
+  document.getElementById('stat-occupied').textContent = occupied;
+  document.getElementById('stat-available').textContent = available;
+  document.getElementById('stat-revenue').textContent = formatCurrency(revenue);
+  document.getElementById('stat-occupancy').textContent = occupancy + '%';
+  
+  document.getElementById('status-available').textContent = available;
+  document.getElementById('status-occupied').textContent = occupied;
+  document.getElementById('status-cleaning').textContent = allRooms.filter(r => r.status === 'cleaning').length;
+  document.getElementById('status-maintenance').textContent = allRooms.filter(r => r.status === 'maintenance').length;
+  
+  document.getElementById('revenue-today').textContent = formatCurrency(revenue);
+  document.getElementById('revenue-week').textContent = formatCurrency(revenue);
+  document.getElementById('revenue-month').textContent = formatCurrency(revenue);
+}
+
+function renderRooms() {
+  const grid = document.getElementById('rooms-grid');
+  grid.innerHTML = allRooms.map(room => `
+    <div class="room-item ${room.status}" onclick="editRoom('${room.id}')">
+      <div class="room-number">${room.room_number}</div>
+      <div class="room-type">${room.type || 'Standard'}</div>
+      <div style="font-size: 12px; color: #cbd5e1; margin-top: 8px;">
+        <span class="status-badge status-${room.status}">${getStatusLabel(room.status)}</span>
+      </div>
+      <div style="font-size: 12px; color: #0ea5e9; margin-top: 8px;">${formatCurrency(room.price)}/đêm</div>
+    </div>
+  `).join('');
+}
+
+function renderBookings() {
+  const list = document.getElementById('bookings-list');
+  list.innerHTML = allBookings.map(b => `
+    <tr>
+      <td>${b.booking_id || 'BK-' + b.id}</td>
+      <td>${b.guest_name}</td>
+      <td>${b.room_number}</td>
+      <td>${b.check_in}</td>
+      <td>${b.check_out}</td>
+      <td>${formatCurrency(b.total_price)}</td>
+      <td><span class="status-badge status-confirmed">Xác nhận</span></td>
+      <td><button class="btn btn-ghost" style="font-size: 12px;">Chi tiết</button></td>
+    </tr>
+  `).join('');
+}
+
+function renderServices() {
+  const roomServices = allServices.filter(s => s.type === 'room_service');
+  const extraServices = allServices.filter(s => s.type === 'extra_service');
+  
+  document.getElementById('room-services-list').innerHTML = roomServices.map(s => `
+    <div style="padding: 8px; background: #0f172a; margin-bottom: 8px; border-radius: 4px; display: flex; justify-content: space-between;">
+      <div><strong style="color: #f1f5f9;">${s.service_name}</strong><br><small style="color: #cbd5e1;">${formatCurrency(s.price)}</small></div>
+      <button class="btn btn-danger" style="font-size: 11px; padding: 4px 8px;">Xóa</button>
+    </div>
+  `).join('');
+  
+  document.getElementById('extra-services-list').innerHTML = extraServices.map(s => `
+    <div style="padding: 8px; background: #0f172a; margin-bottom: 8px; border-radius: 4px; display: flex; justify-content: space-between;">
+      <div><strong style="color: #f1f5f9;">${s.service_name}</strong><br><small style="color: #cbd5e1;">${formatCurrency(s.price)}</small></div>
+      <button class="btn btn-danger" style="font-size: 11px; padding: 4px 8px;">Xóa</button>
+    </div>
+  `).join('');
+}
+
+function renderInvoices() {
+  const list = document.getElementById('invoices-list');
+  list.innerHTML = allBookings.map((b, i) => `
+    <tr>
+      <td>HD-${String(i+1).padStart(4, '0')}</td>
+      <td>${b.guest_name}</td>
+      <td>${b.room_number}</td>
+      <td>${formatCurrency(b.total_price)}</td>
+      <td>Chuyển Khoản</td>
+      <td><span class="status-badge status-confirmed">Đã Thanh Toán</span></td>
+      <td><button class="btn btn-primary" style="font-size: 12px; padding: 4px 10px;">In</button></td>
+    </tr>
+  `).join('');
+}
+
+function generateReport() {
+  const type = document.getElementById('report-type').value;
+  const list = document.getElementById('revenue-report');
+  list.innerHTML = `
+    <tr><td>2024-01-${type === 'daily' ? '01' : '01'}</td><td>${formatCurrency(1500000)}</td></tr>
+    <tr><td>2024-01-${type === 'daily' ? '02' : '02'}</td><td>${formatCurrency(1800000)}</td></tr>
+    <tr><td>2024-01-${type === 'daily' ? '03' : '03'}</td><td>${formatCurrency(1200000)}</td></tr>
+  `;
+  
+  const occupancy = document.getElementById('occupancy-report');
+  occupancy.innerHTML = `
+    <tr><td>Standard</td><td><span style="color: #10b981;">82%</span></td></tr>
+    <tr><td>Deluxe</td><td><span style="color: #10b981;">75%</span></td></tr>
+    <tr><td>Suite</td><td><span style="color: #f59e0b;">45%</span></td></tr>
+    <tr><td>VIP</td><td><span style="color: #ef4444;">20%</span></td></tr>
+  `;
+  
+  const log = document.getElementById('action-log');
+  log.innerHTML = `
+    <tr><td>2024-01-20 10:30</td><td>Nguyễn Văn A</td><td>Thêm Booking</td><td>Phòng 101</td></tr>
+    <tr><td>2024-01-20 09:15</td><td>Trần Thị B</td><td>Update Phòng</td><td>Phòng 205 - Cleaning</td></tr>
+    <tr><td>2024-01-20 08:45</td><td>Lê Minh C</td><td>Thanh Toán</td><td>Invoice HD-0001</td></tr>
+  `;
+}
+
+// MODALS
+function openAddRoomModal() {
+  if (!rolePermissions[currentRole].includes('rooms')) return;
+  document.getElementById('modal-room').classList.add('active');
+}
+
+function closeModal(name) {
+  document.getElementById('modal-' + name).classList.remove('active');
+}
+
+function saveRoom(e) {
+  e.preventDefault();
+  const room = {
+    data_type: 'room',
+    room_number: document.getElementById('modal-room-number').value,
+    floor: document.getElementById('modal-room-floor').value,
+    type: document.getElementById('modal-room-type').value,
+    price: document.getElementById('modal-room-price').value,
+    status: document.getElementById('modal-room-status').value,
+    created_at: new Date().toISOString()
+  };
+  
+  window.dataSdk.create(room);
+  closeModal('room');
+  showToast('✓ Phòng đã được thêm thành công');
+  logAction('Thêm phòng mới', `${room.room_number} - ${room.type}`);
+}
+
+function editRoom(id) {
+  const room = allRooms.find(r => r.id === id);
+  if (room) {
+    document.getElementById('modal-room-number').value = room.room_number;
+    document.getElementById('modal-room-floor').value = room.floor;
+    document.getElementById('modal-room-type').value = room.type;
+    document.getElementById('modal-room-price').value = room.price;
+    document.getElementById('modal-room-status').value = room.status;
+    openAddRoomModal();
+  }
+}
+
+function openAddBookingModal() {
+  alert('Tính năng sẽ được triển khai');
+}
+
+function openAddServiceModal() {
+  alert('Tính năng sẽ được triển khai');
+}
+
+function openAddUserModal() {
+  alert('Tính năng sẽ được triển khai');
+}
+
+// UTILITY FUNCTIONS
+function formatCurrency(num) {
+  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(num).replace('₫', 'đ');
+}
+
+function getStatusLabel(status) {
+  const labels = { available: 'Trống', occupied: 'Có Khách', cleaning: 'Đang Dọn', maintenance: 'Bảo Trì' };
+  return labels[status] || status;
+}
+
+function showToast(msg) {
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.textContent = msg;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 3000);
+}
+
+function logAction(action, details) {
+  console.log(`[${new Date().toLocaleTimeString()}] ${action} - ${details}`);
+}
+
+// ELEMENT SDK
+const defaultConfig = {
+  hotel_name: "Quản Lý Khách Sạn",
+  currency: "đ",
+  admin_contact: "admin@hotel.com"
+};
+
+window.elementSdk.init({
+  defaultConfig,
+  onConfigChange: async (config) => {
+    document.getElementById('logo-text').textContent = config.hotel_name || defaultConfig.hotel_name;
+  },
+  mapToCapabilities: () => ({
+    recolorables: [],
+    borderables: [],
+    fontEditable: undefined,
+    fontSizeable: undefined
+  }),
+  mapToEditPanelValues: (config) => new Map([
+    ["hotel_name", config.hotel_name || defaultConfig.hotel_name],
+    ["currency", config.currency || defaultConfig.currency],
+    ["admin_contact", config.admin_contact || defaultConfig.admin_contact]
+  ])
+});
+
+// INIT
+document.addEventListener('DOMContentLoaded', async () => {
+  await initDataSDK();
+  switchRole('reception');
+  lucide.createIcons();
+  
+  // Create sample data if empty
+  setTimeout(() => {
+    if (allRooms.length === 0) {
+      const sampleRooms = [
+        { data_type: 'room', room_number: '101', floor: 1, type: 'Standard', price: 800000, status: 'available', created_at: new Date().toISOString() },
+        { data_type: 'room', room_number: '102', floor: 1, type: 'Deluxe', price: 1200000, status: 'occupied', created_at: new Date().toISOString() },
+        { data_type: 'room', room_number: '201', floor: 2, type: 'Suite', price: 1800000, status: 'cleaning', created_at: new Date().toISOString() },
+        { data_type: 'room', room_number: '301', floor: 3, type: 'VIP', price: 2500000, status: 'available', created_at: new Date().toISOString() }
+      ];
+      sampleRooms.forEach(r => window.dataSdk.create(r));
+    }
+  }, 500);
+});
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9e34b957876198f5',t:'MTc3NDY4MDg3MS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
